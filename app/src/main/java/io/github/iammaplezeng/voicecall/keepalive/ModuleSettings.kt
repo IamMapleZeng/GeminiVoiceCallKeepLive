@@ -14,6 +14,19 @@ internal object ModuleSettings {
         "com.google.android.apps.search.assistant.surfaces.voice.robin.ui.floaty.activity.FloatyActivity"
     const val VERIFIED_CODE = 301831138L
     const val VERIFIED_VERSION = "17.72.17.ve.arm64"
+    data class GoogleBuild(
+        val timer: String, val continuation: String, val delay: String,
+        val unit: String, val suspended: String, val taskHandler: String? = null,
+    )
+
+    fun googleBuild(code: Long, name: String?): GoogleBuild? = when {
+        code == VERIFIED_CODE && name == VERIFIED_VERSION ->
+            GoogleBuild("blnr", "hiiq", "hitf", "hifr", "hija")
+        code == 301841514L && name == "17.78.14.ve.arm64" ->
+            GoogleBuild("bnpr", "hmwl", "hnhg", "hmtm", "hmwv", "bokh")
+        else -> null
+    }
+
     val targetPackages = setOf(GEMINI, GOOGLE)
 
     const val TAG = "GeminiLiveKeep"

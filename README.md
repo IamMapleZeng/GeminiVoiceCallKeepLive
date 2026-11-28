@@ -4,6 +4,12 @@
 
 Kotlin · Material 3 · LSPosed Modern Xposed API · `io.github.iammaplezeng.voicecall.keepalive`
 
+## 0.1.4 更新
+
+新增 Google App **17.78.14.ve.arm64（301841514）**适配，继续支持此前的 **17.72.17.ve.arm64（301831138）**。Google App 更新后，旧模块会因版本未适配而将保活开关置灰。覆盖安装新版后即可识别当前版本。系统和设备范围仍为下文列出的已验证配置。
+
+本次从目标手机的新版 APK 核对了无活动计时器、可取消延时函数，以及迁移后的浮层任务移除处理器。新版已通过构建和 Android Lint，并覆盖安装到目标手机，用户确认测试通过。首次安装或更新后重启可让已运行的 Google 进程加载新版 Hook。
+
 ## 真机诊断
 
 测试机为小米 15 Ultra（`xuanyuan`），HyperOS `OS4.0.3.0.XOACNXM`，Android 17（API 37），使用 SukiSU Ultra 和 LSPosed 2.2.1（7912）。

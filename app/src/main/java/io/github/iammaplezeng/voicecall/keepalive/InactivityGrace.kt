@@ -59,19 +59,19 @@ internal class InactivityGrace(
     fun install(): Boolean {
         if (processName != ModuleSettings.GOOGLE_SEARCH || app.packageName != ModuleSettings.GOOGLE) return false
         val version = app.packageManager.getPackageInfo(app.packageName, 0)
-        if (!ModuleSettings.isVerifiedDevice() || version.longVersionCode != ModuleSettings.VERIFIED_CODE ||
-            version.versionName != ModuleSettings.VERIFIED_VERSION || prefs == null || power == null
+        val build = ModuleSettings.googleBuild(version.longVersionCode, version.versionName)
+        if (!ModuleSettings.isVerifiedDevice() || build == null || prefs == null || power == null
         ) {
             module.framework("grace_unavailable process=$processName sdk=${Build.VERSION.SDK_INT} version_code=${version.longVersionCode}")
             return false
         }
 
         val loader = app.classLoader
-        val timer = Class.forName("blnr", false, loader)
-        val continuation = Class.forName("hiiq", false, loader)
-        val helper = Class.forName("hitf", false, loader)
-        val unitType = Class.forName("hifr", false, loader)
-        val suspendedType = Class.forName("hija", false, loader)
+        val timer = Class.forName(build.timer, false, loader)
+        val continuation = Class.forName(build.continuation, false, loader)
+        val helper = Class.forName(build.delay, false, loader)
+        val unitType = Class.forName(build.unit, false, loader)
+        val suspendedType = Class.forName(build.suspended, false, loader)
         val label = timer.getDeclaredField("a").apply { isAccessible = true }
         val tick = timer.getDeclaredMethod("invokeSuspend", Any::class.java)
         val delay = helper.getDeclaredMethod("c", Long::class.javaPrimitiveType!!, continuation)
@@ -114,12 +114,16 @@ internal class InactivityGrace(
             }
             if (deferred) suspended else chain.proceed()
         }
-        module.guard("floaty_task_hook") { installFloatyTaskObserver(loader) }
-        module.framework("grace_ready process=$processName version_code=${version.longVersionCode} hook=blnr.invokeSuspend")
+        module.guard("floaty_task_hook") { installFloatyTaskObserver(loader, build) }
+        module.framework("grace_ready process=$processName version_code=${version.longVersionCode} hook=${build.timer}.invokeSuspend")
         return true
     }
 
-    private fun installFloatyTaskObserver(loader: ClassLoader) {
+    private fun installFloatyTaskObserver(loader: ClassLoader, build: ModuleSettings.GoogleBuild) {
+        if (build.taskHandler != null) {
+            installTaskHandler(loader, build.taskHandler)
+            return
+        }
         val type = Class.forName(ModuleSettings.LIVE_SERVICE, false, loader)
         val callback = type.getDeclaredMethod("onTaskRemoved", Intent::class.java)
         val peer = type.getDeclaredMethod("b").apply { isAccessible = true }
@@ -150,6 +154,31 @@ internal class InactivityGrace(
                 changedFlag?.set(false)
                 if (changedFlag != null) module.guard("floaty_task_log") { event("floaty_task_preserved") }
             }
+        }
+        module.framework("floaty_task_hook_ready process=$processName")
+    }
+
+    private fun installTaskHandler(loader: ClassLoader, className: String) {
+        // Verified in Google 17.78.14. The boolean selects its native floaty/lock branch.
+        val type = Class.forName(className, false, loader)
+        val method = type.getDeclaredMethod("a", Intent::class.java, Boolean::class.javaPrimitiveType!!)
+        check(method.returnType == Boolean::class.javaPrimitiveType)
+        module.hook(method).setExceptionMode(XposedInterface.ExceptionMode.PASSTHROUGH).intercept { chain ->
+            var preserve = false
+            module.guard("floaty_task_handler") {
+                val root = (chain.getArg(0) as? Intent)?.component
+                val service = foreground?.service?.get()
+                preserve = root?.packageName == ModuleSettings.GOOGLE &&
+                    root.className == ModuleSettings.FLOATY_ACTIVITY && power?.isInteractive == false &&
+                    prefs.enabled(ModuleSettings.FLOATY_LOCK) && service != null &&
+                    hasMicrophoneForegroundService(service)
+            }
+            if (preserve) {
+                val arguments = arrayOf<Any?>(chain.getArg(0), true)
+                val result = chain.proceed(arguments)
+                module.guard("floaty_task_log") { event("floaty_task_preserved") }
+                result
+            } else chain.proceed()
         }
         module.framework("floaty_task_hook_ready process=$processName")
     }

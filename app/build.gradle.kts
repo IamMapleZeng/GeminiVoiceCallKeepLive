@@ -10,8 +10,8 @@ android {
         applicationId = "io.github.iammaplezeng.voicecall.keepalive"
         minSdk = 30
         targetSdk = 35
-        versionCode = 4
-        versionName = "0.1.3"
+        versionCode = 5
+        versionName = "0.1.4"
     }
 
     compileOptions {

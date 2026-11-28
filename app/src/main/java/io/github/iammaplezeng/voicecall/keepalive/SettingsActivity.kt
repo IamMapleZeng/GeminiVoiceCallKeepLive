@@ -255,8 +255,7 @@ class SettingsActivity : AppCompatActivity() {
         if (!ModuleSettings.isVerifiedDevice()) return false
         return try {
             val version = packageManager.getPackageInfo(ModuleSettings.GOOGLE, 0)
-            version.longVersionCode == ModuleSettings.VERIFIED_CODE &&
-                version.versionName == ModuleSettings.VERIFIED_VERSION
+            ModuleSettings.googleBuild(version.longVersionCode, version.versionName) != null
         } catch (_: PackageManager.NameNotFoundException) {
             false
         }
