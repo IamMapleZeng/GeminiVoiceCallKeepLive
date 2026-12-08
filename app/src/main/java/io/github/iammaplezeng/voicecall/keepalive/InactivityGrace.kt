@@ -159,7 +159,7 @@ internal class InactivityGrace(
     }
 
     private fun installTaskHandler(loader: ClassLoader, className: String) {
-        // Verified in Google 17.78.14. The boolean selects its native floaty/lock branch.
+        // Verified in Google 17.78.14 and 17.80.14. The boolean selects its native floaty/lock branch.
         val type = Class.forName(className, false, loader)
         val method = type.getDeclaredMethod("a", Intent::class.java, Boolean::class.javaPrimitiveType!!)
         check(method.returnType == Boolean::class.javaPrimitiveType)

@@ -4,6 +4,10 @@
 
 Kotlin · Material 3 · Modern Xposed API · `io.github.iammaplezeng.voicecall.keepalive`
 
+## Version 0.1.5
+
+Adds support for Google app **17.80.14.ve.arm64 (301844502)** while retaining **17.78.14.ve.arm64 (301841514)** and **17.72.17.ve.arm64 (301831138)**. The on-device APK was inspected to verify the inactivity timer (`boqq`), cancellable delay (`hwhx.c`), coroutine runtime types (`hvxd`, `hvud`, `hvxn`), and floating-task removal handler (`bplr.a`). Reboot after installing the update so existing Google processes load the new hooks.
+
 ## Version 0.1.4
 
 Adds support for Google app **17.78.14.ve.arm64 (301841514)** while retaining **17.72.17.ve.arm64 (301831138)**. An unsupported Google app update disables the keep-live controls until an adapter is available. The device and OS requirements remain those documented below.
