@@ -86,37 +86,100 @@ internal class InactivityGrace(
 
         module.hook(tick).setExceptionMode(XposedInterface.ExceptionMode.PASSTHROUGH).intercept { chain ->
             val instance = chain.thisObject
-            var deferred = false
-            try {
-                if (instance != null && chain.getArg(0) === unit && label.getInt(instance) == 1) {
-                    val window = eligibleWindow()
-                    if (window != null) {
-                        val minutes = ModuleSettings.graceMinutes(prefs, window.durationKey)
-                        val remaining = minutes * 60_000L - (SystemClock.elapsedRealtime() - window.startedAt)
-                        if (remaining > 0L) {
-                            val wait = minOf(remaining, CHECK_INTERVAL_MS)
-                            // Same cancellable delay used by the original timer. Label 1 resumes after delay.
-                            deferred = delay.invoke(null, wait, instance) === suspended
-                            if (deferred) module.guard("grace_log") {
-                                event("inactivity_timer_deferred reason=${window.reason} delay_ms=$wait window_minutes=$minutes")
-                            }
-                        }
-                    }
-                }
-            } catch (failure: InvocationTargetException) {
-                val cause = failure.targetException
-                if (cause is CancellationException) throw cause
-                module.framework("grace_error process=$processName error=${cause.javaClass.simpleName}")
-            } catch (failure: Exception) {
-                module.framework("grace_error process=$processName error=${failure.javaClass.simpleName}")
-            } catch (failure: LinkageError) {
-                module.framework("grace_error process=$processName error=${failure.javaClass.simpleName}")
-            }
+            val deferred = deferContinuation(
+                instance = instance,
+                result = chain.getArg(0),
+                labelField = label,
+                delay = delay,
+                unit = unit,
+                suspended = suspended,
+                eventName = "inactivity_timer_deferred",
+                requirePrivacySwitch = false,
+            )
             if (deferred) suspended else chain.proceed()
+        }
+        module.guard("privacy_timer_hook") {
+            installPrivacyTimerHook(loader, build, continuation, delay, unit, suspended)
         }
         module.guard("floaty_task_hook") { installFloatyTaskObserver(loader, build) }
         module.framework("grace_ready process=$processName version_code=${version.longVersionCode} hook=${build.timer}.invokeSuspend")
         return true
+    }
+
+    private fun deferContinuation(
+        instance: Any?,
+        result: Any?,
+        labelField: java.lang.reflect.Field,
+        delay: java.lang.reflect.Method,
+        unit: Any?,
+        suspended: Any?,
+        eventName: String,
+        requirePrivacySwitch: Boolean,
+    ): Boolean {
+        try {
+            if (instance != null && result === unit && labelField.getInt(instance) == 1) {
+                if (requirePrivacySwitch && !prefs.enabled(ModuleSettings.PRIVACY_GRACE)) return false
+                val window = eligibleWindow() ?: return false
+                val minutes = ModuleSettings.graceMinutes(prefs!!, window.durationKey)
+                val wait = nextDelayMs(window, minutes)
+                if (wait > 0L) {
+                    // Same cancellable delay used by the original timer. Label 1 resumes after delay.
+                    val deferred = delay.invoke(null, wait, instance) === suspended
+                    if (deferred) module.guard("grace_log") {
+                        val label = if (minutes == ModuleSettings.UNLIMITED_GRACE_MINUTES) "unlimited" else minutes.toString()
+                        event("$eventName reason=${window.reason} delay_ms=$wait window_minutes=$label")
+                    }
+                    return deferred
+                }
+            }
+        } catch (failure: InvocationTargetException) {
+            val cause = failure.targetException
+            if (cause is CancellationException) throw cause
+            module.framework("grace_error process=$processName error=${cause.javaClass.simpleName}")
+        } catch (failure: Exception) {
+            module.framework("grace_error process=$processName error=${failure.javaClass.simpleName}")
+        } catch (failure: LinkageError) {
+            module.framework("grace_error process=$processName error=${failure.javaClass.simpleName}")
+        }
+        return false
+    }
+
+    private fun nextDelayMs(window: GraceWindow, minutes: Int): Long {
+        if (minutes == ModuleSettings.UNLIMITED_GRACE_MINUTES) return CHECK_INTERVAL_MS
+        val remaining = minutes * 60_000L - (SystemClock.elapsedRealtime() - window.startedAt)
+        return if (remaining > 0L) minOf(remaining, CHECK_INTERVAL_MS) else 0L
+    }
+
+    private fun installPrivacyTimerHook(
+        loader: ClassLoader,
+        build: ModuleSettings.GoogleBuild,
+        continuation: Class<*>,
+        delay: java.lang.reflect.Method,
+        unit: Any?,
+        suspended: Any?,
+    ) {
+        val privacyClassName = build.privacyTimer ?: return
+        val privacyType = Class.forName(privacyClassName, false, loader)
+        val privacyLabel = privacyType.getDeclaredField(build.privacyLabel).apply { isAccessible = true }
+        val privacyTick = privacyType.getDeclaredMethod("invokeSuspend", Any::class.java)
+        check(continuation.isAssignableFrom(privacyType) &&
+            privacyLabel.type == Int::class.javaPrimitiveType &&
+            privacyTick.returnType == Any::class.java)
+
+        module.hook(privacyTick).setExceptionMode(XposedInterface.ExceptionMode.PASSTHROUGH).intercept { chain ->
+            val deferred = deferContinuation(
+                instance = chain.thisObject,
+                result = chain.getArg(0),
+                labelField = privacyLabel,
+                delay = delay,
+                unit = unit,
+                suspended = suspended,
+                eventName = "privacy_timer_deferred",
+                requirePrivacySwitch = true,
+            )
+            if (deferred) suspended else chain.proceed()
+        }
+        module.framework("privacy_timer_hook_ready process=$processName hook=$privacyClassName.invokeSuspend")
     }
 
     private fun installFloatyTaskObserver(loader: ClassLoader, build: ModuleSettings.GoogleBuild) {

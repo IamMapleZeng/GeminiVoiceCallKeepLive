@@ -2,13 +2,16 @@
     <string name="app_name">Gemini Voice Call Keep Live</string>
     <string name="module_description">延后兼容版本 Gemini Live 在锁屏和自动息屏时的无活动超时。</string>
     <string name="grace_window_title">无活动延后上限</string>
-    <string name="grace_window_value">无活动延后上限 · %1$d 分钟</string>
+    <string name="grace_window_value">无活动延后上限 · %1$s</string>
     <string name="duration_minutes">%1$d 分钟</string>
-    <string name="grace_window_description">手动锁屏和自动息屏共用此设置，从熄屏开始计时。</string>
+    <string name="duration_unlimited">不限时</string>
+    <string name="grace_window_description">手动锁屏和自动息屏共用此设置，从熄屏开始计时。选「不限时」将持续延后客户端计时器。</string>
     <string name="grace_window_save">保存</string>
     <string name="awake_grace">亮屏保活</string>
     <string name="awake_grace_window_title">亮屏延后上限</string>
-    <string name="awake_grace_window_value">亮屏延后上限 · %1$d 分钟</string>
+    <string name="awake_grace_window_value">亮屏延后上限 · %1$s</string>
     <string name="awake_grace_window_description">适用于解锁亮屏时的 Live。从 Live 启动或本次亮屏开始计时。</string>
     <string name="floaty_lock">快捷入口熄屏保活</string>
+    <string name="privacy_grace">延后隐私超时</string>
+    <string name="privacy_grace_description">在保活窗口内一并延后 Google App 独立的隐私超时计时器（默认约 1 小时）。</string>
 </resources>

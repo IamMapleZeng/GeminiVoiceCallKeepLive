@@ -38,6 +38,7 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var awake: MaterialSwitch
     private lateinit var awakeWindow: MaterialButton
     private var awakeMinutes = ModuleSettings.DEFAULT_GRACE_MINUTES
+    private lateinit var privacyGrace: MaterialSwitch
     private lateinit var audio: MaterialSwitch
     private lateinit var debug: MaterialSwitch
     private var drawing = false
@@ -67,7 +68,7 @@ class SettingsActivity : AppCompatActivity() {
         automatic.isEnabled = false
         manual.setOnCheckedChangeListener { _, checked -> save(ModuleSettings.MANUAL, checked) }
         automatic.setOnCheckedChangeListener { _, checked -> save(ModuleSettings.AUTOMATIC, checked) }
-        graceWindow = button(getString(R.string.grace_window_value, graceMinutes)) {
+        graceWindow = button(getString(R.string.grace_window_value, formatDuration(graceMinutes))) {
             editGraceWindow(R.string.grace_window_title, graceWindow, graceMinutes, ModuleSettings.GRACE_MINUTES)
         }
         graceWindow.isEnabled = false
@@ -78,11 +79,15 @@ class SettingsActivity : AppCompatActivity() {
         awake = toggle(getString(R.string.awake_grace))
         awake.isEnabled = false
         awake.setOnCheckedChangeListener { _, checked -> save(ModuleSettings.AWAKE, checked) }
-        awakeWindow = button(getString(R.string.awake_grace_window_value, awakeMinutes)) {
+        awakeWindow = button(getString(R.string.awake_grace_window_value, formatDuration(awakeMinutes))) {
             editGraceWindow(R.string.awake_grace_window_title, awakeWindow, awakeMinutes, ModuleSettings.AWAKE_GRACE_MINUTES)
         }
         awakeWindow.isEnabled = false
         label(getString(R.string.awake_grace_window_description), 14f, top = 0)
+        privacyGrace = toggle(getString(R.string.privacy_grace))
+        privacyGrace.isEnabled = false
+        privacyGrace.setOnCheckedChangeListener { _, checked -> save(ModuleSettings.PRIVACY_GRACE, checked) }
+        label(getString(R.string.privacy_grace_description), 14f, top = 0)
 
         label("诊断", 20f)
         debug = toggle("调试日志")
@@ -129,7 +134,9 @@ class SettingsActivity : AppCompatActivity() {
                 FrameworkState("LSPosed 服务读取失败（${it.javaClass.simpleName}）")
             }
             val versions = ModuleSettings.targetPackages.joinToString("\n\n", transform = ::packageSummary)
-            val compatible = versionSupported()
+            val build = supportedBuild()
+            val compatible = build != null
+            val privacySupported = build?.privacyTimer != null
             val reports = HookReport.read(app).joinToString("\n\n") {
                 "${it.process} · PID ${it.pid}\n" +
                     "${it.hooks} 个 Hook · ${it.errors} 个观察器初始化异常 · 配置${if (it.prefs) "已读取" else "不可用"}\n" +
@@ -154,15 +161,17 @@ class SettingsActivity : AppCompatActivity() {
                 manual.isEnabled = compatible && settings.canEdit && settings.requiredScopes
                 automatic.isEnabled = manual.isEnabled
                 graceMinutes = settings.graceMinutes
-                graceWindow.text = getString(R.string.grace_window_value, graceMinutes)
+                graceWindow.text = getString(R.string.grace_window_value, formatDuration(graceMinutes))
                 graceWindow.isEnabled = manual.isEnabled
                 awake.isEnabled = compatible && settings.canEdit && settings.googleScoped
                 floatyLock.isEnabled = awake.isEnabled
                 floatyLock.isChecked = compatible && settings.floatyLock
                 awake.isChecked = compatible && settings.awake
                 awakeMinutes = settings.awakeMinutes
-                awakeWindow.text = getString(R.string.awake_grace_window_value, awakeMinutes)
+                awakeWindow.text = getString(R.string.awake_grace_window_value, formatDuration(awakeMinutes))
                 awakeWindow.isEnabled = awake.isEnabled
+                privacyGrace.isChecked = privacySupported && settings.privacyGrace
+                privacyGrace.isEnabled = privacySupported && settings.canEdit && settings.googleScoped
                 debug.isChecked = settings.debug
                 audio.isChecked = settings.audio
                 debug.isEnabled = settings.canEdit
@@ -200,19 +209,26 @@ class SettingsActivity : AppCompatActivity() {
             floatyLock = preferences.enabled(ModuleSettings.FLOATY_LOCK),
             awake = preferences.enabled(ModuleSettings.AWAKE),
             awakeMinutes = ModuleSettings.graceMinutes(preferences, ModuleSettings.AWAKE_GRACE_MINUTES),
+            privacyGrace = preferences.enabled(ModuleSettings.PRIVACY_GRACE),
             debug = preferences.enabled(ModuleSettings.DEBUG),
             audio = preferences.enabled(ModuleSettings.AUDIO),
         )
     }
 
     private fun editGraceWindow(title: Int, button: MaterialButton, current: Int, key: String) {
-        val minutes = ModuleSettings.graceMinuteOptions
-        val options = minutes.map { getString(R.string.duration_minutes, it) }.toTypedArray()
+        val values = if (current in ModuleSettings.graceMinuteOptions) {
+            ModuleSettings.graceMinuteOptions
+        } else {
+            (ModuleSettings.graceMinuteOptions.filter { it > 0 } + current).sorted() +
+                ModuleSettings.UNLIMITED_GRACE_MINUTES
+        }
+        val options = values.map(::formatDuration).toTypedArray()
         var selected = current
+        val checkedIndex = values.indexOf(current).coerceAtLeast(0)
         MaterialAlertDialogBuilder(this)
             .setTitle(title)
-            .setSingleChoiceItems(options, selected - minutes.first) { _, index ->
-                selected = minutes.first + index
+            .setSingleChoiceItems(options, checkedIndex) { _, index ->
+                selected = values[index]
             }
             .setNegativeButton(android.R.string.cancel, null)
             .setPositiveButton(R.string.grace_window_save) { _, _ ->
@@ -222,6 +238,13 @@ class SettingsActivity : AppCompatActivity() {
             }
             .show()
     }
+
+    private fun formatDuration(minutes: Int): String =
+        if (minutes == ModuleSettings.UNLIMITED_GRACE_MINUTES) {
+            getString(R.string.duration_unlimited)
+        } else {
+            getString(R.string.duration_minutes, minutes)
+        }
 
     private fun save(key: String, checked: Boolean) {
         if (!drawing) savePreferences { putBoolean(key, checked) }
@@ -235,6 +258,7 @@ class SettingsActivity : AppCompatActivity() {
         floatyLock.isEnabled = false
         awake.isEnabled = false
         awakeWindow.isEnabled = false
+        privacyGrace.isEnabled = false
         debug.isEnabled = false
         audio.isEnabled = false
         app.worker.execute {
@@ -251,13 +275,13 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     @Suppress("DEPRECATION")
-    private fun versionSupported(): Boolean {
-        if (!ModuleSettings.isVerifiedDevice()) return false
+    private fun supportedBuild(): ModuleSettings.GoogleBuild? {
+        if (!ModuleSettings.isVerifiedDevice()) return null
         return try {
             val version = packageManager.getPackageInfo(ModuleSettings.GOOGLE, 0)
-            ModuleSettings.googleBuild(version.longVersionCode, version.versionName) != null
+            ModuleSettings.googleBuild(version.longVersionCode, version.versionName)
         } catch (_: PackageManager.NameNotFoundException) {
-            false
+            null
         }
     }
 
@@ -309,6 +333,7 @@ class SettingsActivity : AppCompatActivity() {
         val floatyLock: Boolean = false,
         val awake: Boolean = false,
         val awakeMinutes: Int = ModuleSettings.DEFAULT_GRACE_MINUTES,
+        val privacyGrace: Boolean = false,
         val debug: Boolean = false,
         val audio: Boolean = false,
     )

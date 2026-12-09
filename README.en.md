@@ -4,6 +4,11 @@
 
 Kotlin · Material 3 · Modern Xposed API · `io.github.iammaplezeng.voicecall.keepalive`
 
+## Version 0.1.6
+
+- **Extended keep-live durations & Unlimited mode**: Both the screen-off inactivity grace window and the screen-on grace window now offer **5 / 10 / 15 / 20 / 30 / 45 / 60 / 90 / 120 minutes** plus **Unlimited**, while remaining compatible with previously saved 1–20 minute values.
+- **Optional privacy timeout deferral** (off by default): Verified the standalone privacy timer (`boqr.c` / continuation `boqp`, ~1 hour default) in Google app **17.80.14.ve.arm64 (301844502)**. When enabled, it is deferred within the active grace window (`privacy_timer_deferred`) and still respects normal coroutine cancellation when ending Live or disabling the toggle.
+
 ## Version 0.1.5
 
 Adds support for Google app **17.80.14.ve.arm64 (301844502)** while retaining **17.78.14.ve.arm64 (301841514)** and **17.72.17.ve.arm64 (301831138)**. The on-device APK was inspected to verify the inactivity timer (`boqq`), cancellable delay (`hwhx.c`), coroutine runtime types (`hvxd`, `hvud`, `hvxn`), and floating-task removal handler (`bplr.a`). Reboot after installing the update so existing Google processes load the new hooks.
