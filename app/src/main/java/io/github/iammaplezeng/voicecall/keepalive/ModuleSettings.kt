@@ -29,6 +29,8 @@ internal object ModuleSettings {
             GoogleBuild("boqq", "hvxd", "hwhx", "hvud", "hvxn", "bplr", "boqp", "c")
         code == 301847836L && name == "17.82.15.ve.arm64" ->
             GoogleBuild("bpsf", "icej", "icpd", "icbi", "icet", "bqqz", "bpse", "c")
+        code == 301851796L && name == "17.84.16.ve.arm64" ->
+            GoogleBuild("bqge", "ihmu", "ihxm", "ihjt", "ihne", "brfa", "bqgd", "c")
         else -> null
     }
 

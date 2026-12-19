@@ -4,6 +4,10 @@
 
 Kotlin · Material 3 · Modern Xposed API · `io.github.iammaplezeng.voicecall.keepalive`
 
+## Version 0.1.8
+
+Adds support for Google app **17.84.16.ve.arm64 (301851796)** while retaining **17.82.15.ve.arm64 (301847836)**, **17.80.14.ve.arm64 (301844502)**, **17.78.14.ve.arm64 (301841514)**, and **17.72.17.ve.arm64 (301831138)**. The on-device APK was inspected to verify the inactivity timer (`bqge`), privacy timer continuation (`bqgd`), cancellable delay (`ihxm.c`), coroutine runtime types (`ihmu`, `ihjt`, `ihne`), and floating-task removal handler (`brfa.a`). Reboot after installing the update so existing Google processes load the new hooks.
+
 ## Version 0.1.7
 
 Adds support for Google app **17.82.15.ve.arm64 (301847836)** while retaining **17.80.14.ve.arm64 (301844502)**, **17.78.14.ve.arm64 (301841514)**, and **17.72.17.ve.arm64 (301831138)**. The on-device APK was inspected to verify the inactivity timer (`bpsf`), privacy timer continuation (`bpse`), cancellable delay (`icpd.c`), coroutine runtime types (`icej`, `icbi`, `icet`), and floating-task removal handler (`bqqz.a`). Reboot after installing the update so existing Google processes load the new hooks.

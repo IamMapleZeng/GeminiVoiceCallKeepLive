@@ -4,6 +4,10 @@
 
 Kotlin · Material 3 · LSPosed Modern Xposed API · `io.github.iammaplezeng.voicecall.keepalive`
 
+## 0.1.8 更新
+
+新增 Google App **17.84.16.ve.arm64（301851796）**适配，继续支持此前的 **17.82.15.ve.arm64（301847836）**、**17.80.14.ve.arm64（301844502）**、**17.78.14.ve.arm64（301841514）** 和 **17.72.17.ve.arm64（301831138）**。本次从目标手机的 `base.apk` 核对了无活动计时器（`bqge`）、独立隐私计时器续体（`bqgd`）、可取消延时函数（`ihxm.c`）、协程基础类型（`ihmu` / `ihjt` / `ihne`）及浮层任务移除处理器（`brfa.a`）。覆盖安装新版后重启手机即可让已运行的 Google 进程加载新版 Hook。
+
 ## 0.1.7 更新
 
 新增 Google App **17.82.15.ve.arm64（301847836）**适配，继续支持此前的 **17.80.14.ve.arm64（301844502）**、**17.78.14.ve.arm64（301841514）** 和 **17.72.17.ve.arm64（301831138）**。本次从目标手机的 `base.apk` 核对了无活动计时器（`bpsf`）、独立隐私计时器续体（`bpse`）、可取消延时函数（`icpd.c`）、协程基础类型（`icej` / `icbi` / `icet`）及浮层任务移除处理器（`bqqz.a`）。覆盖安装新版后重启手机即可让已运行的 Google 进程加载新版 Hook。
